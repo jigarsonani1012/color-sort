@@ -490,6 +490,35 @@ function completeFX(b){
  }
 }
 
+/* ================= BOOSTERS ================= */
+function busy(){return G.pours.length>0||G.won||G.modal;}
+function useBooster(k){
+ initAudio();if(G.screen!=='game'||G.won||G.modal)return;
+ if(G.pours.length){toast('Wait for the move to finish');return;}
+ if(k==='undo'&&!G.undo.length){toast('Nothing to undo');sError();return;}
+ if(k==='bottle'&&G.extra>=2){toast('No more room for bottles');sError();return;}
+ if((S.boost[k]||0)<=0){popupBuy(k);return;}
+ var ok=k==='undo'?doUndo():k==='shuffle'?doShuffle():doBottle();
+ if(ok){S.boost[k]--;save();updBoosters();}
+}
+function doUndo(){if(!G.undo||!G.undo.length)return false;var sn=G.undo.pop();G.sel=null;G.bottles.forEach(function(b,i){b.units=(sn[i]||[]).map(function(u){return {c:u.c,h:u.h};});b.complete=false;checkComplete(b);syncVis(b);b.wob=.6;});tone(600,.15,'sine',.12,0,350);G.over=false;setTimeout(checkEnd,90);return true;}
+function doShuffle(){
+ var idx=[],pool=[];G.bottles.forEach(function(b,i){if(!b.complete&&b.units.length){idx.push(i);b.units.forEach(function(u){pool.push(u.c);});}});
+ if(idx.length<2){toast('Nothing to shuffle');return false;}
+ var rng=Math.random,B=G.bottles;
+ for(var att=0;att<60;att++){
+  var pl=shuf(pool.slice(),rng),q=0,trial=B.map(function(b,i){if(idx.indexOf(i)<0)return b.units.map(function(u){return u.c;});var a=[];for(var j=0;j<b.units.length;j++)a.push(pl[q++]);return a;});
+  if(solve(trial,B.map(function(b){return b.cap;}),B.map(function(b){return b.small;}),12000)){
+   G.undo.push(snapshot());
+   idx.forEach(function(i){var b=B[i];b.units=trial[i].map(function(c,j){return {c:c,h:b.units[j].h&&j<trial[i].length-1};});b.units[b.units.length-1].h=false;checkComplete(b);syncVis(b);b.fx=.7;b.wob=1;});
+   G.sel=null;sWhoosh();G.over=false;
+   G.bottles.forEach(function(b){if(b.complete&&b.fx>0)completeFX(b);});
+   setTimeout(checkEnd,90);
+   return true;}
+ }
+ toast("Can't shuffle right now");return false;
+}
+function doBottle(){var c=Math.max(2,Math.floor(G.p.cap/2)),b=newBottle(c,[],true);b.isNew=true;b.scale=0;b.sv=0;G.bottles.push(b);G.extra++;G.sel=null;computeLayout(false);tone(500,.25,'sine',.14,0,1200);G.over=false;setTimeout(function(){checkEnd();},420);return true;}
 
 /* ================= END CHECKS ================= */
 function checkEnd(){
@@ -503,11 +532,130 @@ function winCelebrate(){
  setTimeout(popupWin,720);
 }
 
+/* ================= POPUPS ================= */
+function popup(o){
+ var p=$('panel');p.className='panel '+(o.cls||'');p.innerHTML='';
+ var tt=document.createElement('div');tt.className='ptitle ol olb'+(o.cls==='bad'?' olr':'');if(o.cls==='bad')tt.style.setProperty('--navy','#7c0e0e');tt.textContent=o.title;p.appendChild(tt);
+ if(o.close){var x=document.createElement('button');x.className='close-x';x.innerHTML=ICON.x;x.onclick=function(){sClick();closePopup();o.close();};p.appendChild(x);}
+ var body=document.createElement('div');body.className='pbody';body.innerHTML=o.html;p.appendChild(body);
+ var bw=document.createElement('div');bw.className='pbtns';
+ (o.buttons||[]).forEach(function(b){var btn=document.createElement('button');btn.className='btn ol '+(b.cls||'');btn.innerHTML=b.t;if(b.dis)btn.disabled=true;btn.onclick=function(){if(btn.disabled)return;sClick();if(!b.keep)closePopup();if(b.fn)b.fn(btn);};bw.appendChild(btn);});
+ p.appendChild(bw);var md=$('modal');md.setAttribute('role','dialog');md.setAttribute('aria-modal','true');md.setAttribute('aria-label',o.title);md.classList.remove('hidden');G.modal=true;if(o.after)o.after(p);
+ var first=p.querySelector('.pbtns .btn:not(:disabled)')||p.querySelector('.close-x');if(first&&first.focus)try{first.focus({preventScroll:true});}catch(e){try{first.focus();}catch(e2){}}
+}
+function closePopup(){$('modal').classList.add('hidden');G.modal=false;$('modal').removeAttribute('aria-label');}
+function popupWin(){
+ var cur=G.curLvl||S.lvl;
+ var isFirst=!S.maxLvl||cur>=S.maxLvl;
+ var fullReward=(G.p.hard?50:20)+5*Math.floor(cur/10);
+ var reward=isFirst?fullReward:5;
+ var subTxt=isFirst?('Level '+cur+' cleanly sorted!'):('Level '+cur+' replayed! <span style="opacity:.82;font-size:.88em">(Replay bonus)</span>');
+ popup({title:'Level '+cur+' Complete',html:'<img class="portrait" src="'+IMG.brand+'"><div class="big">'+CHEERS[cur%CHEERS.length]+'</div><div class="sub">'+subTxt+'</div><div class="reward"><i class="coin"></i>+'+reward+'</div>',
+  buttons:[{t:'Next level',keep:true,fn:function(btn){claim(reward,btn,false);}},{t:ICON.home.replace('<svg','<svg style="width:1.1em;height:1.1em"')+' Home',cls:'blue small',keep:true,fn:function(btn){claim(reward,btn,true);}},{t:ICON.grid.replace('<svg','<svg style="width:1.1em;height:1.1em"')+' All levels',cls:'blue small',keep:true,fn:function(btn){claim(reward,btn,false,true);}}]});
+}
+function claim(reward,btn,home,levels){
+ if(G.claiming)return;G.claiming=true;
+ var r=btn.getBoundingClientRect(),dst=$('gCoins').getBoundingClientRect();
+ flyCoins(r.left+r.width/2,r.top,dst.left+dst.width/2,dst.top+dst.height/2,Math.min(10,Math.ceil(reward/5)),reward,function(){
+  var done=G.curLvl||S.lvl;
+  var isFirst=!S.maxLvl||done>=S.maxLvl;
+  if(!S.maxLvl||done>=S.maxLvl)S.maxLvl=done+1;
+  if(done>=S.lvl)S.lvl=done+1;
+  G.curLvl=done+1;
+  save();G.claiming=false;closePopup();
+  setTimeout(function(){
+   if(done%10===0&&isFirst&&!levels&&!home)popupArea(done);
+   else if(levels)openAreas();
+   else if(home)goHome();
+   else fadeTo(function(){startLevel(done+1);});
+  },250);
+ });
+}
+function flyCoins(x0,y0,x1,y1,n,total,cb){
+ var fx=$('fx'),got=0,per=Math.floor(total/n),rem=total-per*n,start=S.coins;
+ for(var i=0;i<n;i++)(function(i){
+  var c=document.createElement('i');c.className='coin flycoin';fx.appendChild(c);
+  var cx=x0+(Math.random()-.5)*120,cy=y0-40-Math.random()*60,t0=performance.now()+i*70,dur=650;
+  (function step(now){var k=(now-t0)/dur;if(k<0){c.style.transform='translate('+x0+'px,'+y0+'px) scale(0)';requestAnimationFrame(step);return;}
+   if(k>=1){c.remove();got++;S.coins+=per+(got===n?rem:0);var v=$('gCoins');v.textContent=S.coins;$('hCoins').textContent=S.coins;v.classList.remove('bump');void v.offsetWidth;v.classList.add('bump');sCoin();if(got===n){save();cb&&cb();}return;}
+   var e=k*k,x=(1-k)*(1-k)*x0+2*(1-k)*k*cx+k*k*x1,y=(1-k)*(1-k)*y0+2*(1-k)*k*cy+k*k*y1;c.style.transform='translate('+(x-16)+'px,'+(y-16)+'px) scale('+(1-e*.35)+')';requestAnimationFrame(step);})(performance.now());
+ })(i);
+}
+function popupNoMoves(){
+ sLose();var bn=S.boost.bottle||0,canB=G.extra<2,btns=[];
+ if(canB){if(bn>0)btns.push({t:ICON.bottle.replace('<svg','<svg style="width:1.2em;height:1.2em"')+' Add Bottle (x'+bn+')',fn:function(){useBooster('bottle');}});
+  else btns.push({t:'+1 Bottle &nbsp;<i class="coin"></i>'+PRICE.bottle,dis:S.coins<PRICE.bottle,fn:function(){S.coins-=PRICE.bottle;save();updateHUD();doBottle();updBoosters();}});}
+ if(G.undo.length&&(S.boost.undo||0)>0)btns.push({t:'Undo (x'+S.boost.undo+')',cls:'blue',fn:function(){useBooster('undo');}});
+ btns.push({t:'Restart level',cls:'blue',fn:function(){retry();}});
+ popup({title:'No More Moves',cls:'bad',html:bottlePic('n')+'Every bottle is blocked.<div class="sub">'+(canB?'Add a small bottle or undo a move to keep going.':'Undo a move or restart. There is no timer and no penalty.')+'</div>',buttons:btns});
+}
+function retry(){G.over=false;if(G.modal)closePopup();fadeTo(startLevel);}
+function updGift(){var dot=$('hGiftDot'),t=$('hGiftTxt');if(!dot&&!t)return;var r=giftReady();if(dot)dot.classList.toggle('hidden',!r);if(t)t.textContent=r?'Daily gift':'Gift claimed';}
+function popupGift(){
+ var ready=giftReady();
+ popup({title:'Daily Gift',html:'<div class="gift-box">'+ICON.gift.replace('<svg','<svg style="width:64%;height:64%"')+'</div>'+(ready?'A daily gift is waiting on the shelf.<div class="reward"><i class="coin"></i>+'+GIFT_COINS+'</div><div class="sub">One free gift each day. No ads, no purchases, ever.</div>':'You already collected today\'s gift.<div class="sub">Visit again tomorrow for another '+GIFT_COINS+' coins.</div>'),
+  buttons:ready?[{t:'Collect <i class="coin"></i> '+GIFT_COINS,fn:function(){S.coins+=GIFT_COINS;S.giftDay=todayKey();save();updHome();updGift();sCoin();toast('+'+GIFT_COINS+' coins added');}}]:[{t:'Back to the shelf',cls:'blue'}],close:function(){}});
+}
+function popupBuy(k){
+ var names={undo:'Undo',shuffle:'Shuffle',bottle:'Extra Bottle'};
+ var desc={undo:'Take back your last move. Store in inventory or use immediately.',shuffle:'Mix up all unsorted colors on the shelves.',bottle:'Add a small empty bottle to give you breathing room.'};
+ var price=PRICE[k], canAfford=S.coins>=price;
+ var canUseNow=false;
+ if(k==='undo') canUseNow=G.undo&&G.undo.length>0;
+ else if(k==='bottle') canUseNow=G.extra<2;
+ else if(k==='shuffle'){var cnt=0;G.bottles.forEach(function(b){if(!b.complete&&b.units.length)cnt++;});canUseNow=cnt>=2;}
+ 
+ var btns=[];
+ btns.push({
+  t:'Add to Inventory (+1) &nbsp;<i class="coin"></i>'+price,
+  dis:!canAfford,
+  fn:function(){
+   S.coins-=price;
+   S.boost[k]=(S.boost[k]||0)+1;
+   save();updateHUD();updBoosters();sCoin();
+   toast('+1 '+names[k]+' added to inventory!');
+  }
+ });
+ if(canUseNow){
+  btns.push({
+   t:'Buy & Use Now &nbsp;<i class="coin"></i>'+price,
+   cls:'blue',
+   dis:!canAfford,
+   fn:function(){
+    S.coins-=price;
+    save();updateHUD();sCoin();
+    if(k==='undo')doUndo();
+    else if(k==='shuffle')doShuffle();
+    else if(k==='bottle')doBottle();
+    updBoosters();
+    toast(names[k]+' used!');
+   }
+  });
+ }
+ popup({
+  title:names[k],
+  html:'<div class="booster-art">'+ICON[k].replace('<svg','<svg style="width:56%;height:56%"')+'</div>'+desc[k]+'<div class="sub">Coins available: <i class="coin"></i> '+S.coins+'</div>',
+  buttons:btns,
+  close:function(){}
+ });
+}
 
-function updBoosters(){}
-function popup(){}
-function popupNoMoves(){}
-function popupWin(){}
+function popupArea(doneLvl){
+ var m = Math.floor(doneLvl / 10);
+ S.coins += 100; save(); updHome();
+ popup({
+   title: 'Milestone ' + m + ' Complete!',
+   html: '<img class="portrait" src="' + IMG.brand + '"><div class="big">Milestone ' + m + ' Complete!</div><div class="sub">You cleanly sorted Levels ' + (doneLvl - 9) + '&ndash;' + doneLvl + '!</div><div class="reward"><i class="coin"></i>+100 Coins</div><div class="sub" style="margin-top:10px">Next: <b>Milestone ' + (m + 1) + '</b> (Level ' + (doneLvl + 1) + ')</div>',
+   buttons: [
+     { t: 'Play Level ' + (doneLvl + 1), fn: function(){ fadeTo(function(){ startLevel(doneLvl + 1); }); } },
+     { t: ICON.grid.replace('<svg','<svg style="width:1.1em;height:1.1em"') + ' Level Select', cls: 'blue small', fn: function(){ openAreas(); } }
+   ]
+ });
+}
+
+function updHome(){}
+function openAreas(){}
+function goHome(){}
 function updTutorial(){}
 /* ================= PARTICLES ================= */
 function spawnDrop(x,y,col,W){for(var i=0;i<2;i++)G.parts.push({type:'drop',x:x+(Math.random()-.5)*W*.16,y:y,vx:(Math.random()-.5)*W*2.2,vy:-W*(1.2+Math.random()*2),life:.26,max:.26,size:W*(.014+Math.random()*.018),col:col});}
