@@ -639,7 +639,33 @@ function popupBuy(k){
   close:function(){}
  });
 }
-
+function popupSettings(inGame){
+ var row=function(id,lbl,sub,on){return '<div class="set-row"><span>'+lbl+'<small>'+sub+'</small></span><button class="tgl'+(on?' on':'')+'" id="'+id+'" aria-label="'+lbl+'"></button></div>';};
+ var btns=[];
+ if(inGame){btns.push({t:ICON.home.replace('<svg','<svg style="width:1.1em;height:1.1em"')+' Back home',cls:'blue',fn:function(){leaveLevel(goHome);}});
+  btns.push({t:ICON.grid.replace('<svg','<svg style="width:1.1em;height:1.1em"')+' Select level',cls:'blue',fn:function(){leaveLevel(openAreas);}});
+  btns.push({t:'Restart this level',cls:'red',fn:function(){restartLevelConfirm(function(){fadeTo(function(){startLevel(G.curLvl||S.lvl);});});}});}
+ var canVib = typeof navigator !== 'undefined' && 'vibrate' in navigator && ('ontouchstart' in window || (navigator.maxTouchPoints > 0));
+ var html=row('tSnd','Sound','Sort, sparkle and button effects',S.snd)+row('tMus','Music','Gentle, generated ambience',S.mus)+(canVib?row('tVib','Haptics','A soft tap on supported devices',S.vib):'')
+ +'<div class="set-row"><span>How to play<small>Rules, boosters and hidden layers</small></span><button class="btn blue small mini" id="sHow">Open</button></div>'
+ +'<div class="set-row"><span>Saved progress<small>Stored on this device only</small></span><button class="btn blue small mini" id="sReset">Reset</button></div>';
+ popup({title:'Settings',html:html,buttons:btns,close:function(){},
+  after:function(p){
+   var tgls=[['tSnd','snd'],['tMus','mus']];
+   if(canVib)tgls.push(['tVib','vib']);
+   tgls.forEach(function(a){var el=p.querySelector('#'+a[0]);if(el)el.onclick=function(){S[a[1]]=S[a[1]]?0:1;el.classList.toggle('on',!!S[a[1]]);save();setAudioPrefs();sClick();if(a[1]==='vib')vib(30);};});
+   var bind=function(id,fn){var el=p.querySelector('#'+id);if(el)el.onclick=function(ev){ev.preventDefault();sClick();closePopup();setTimeout(fn,110);};};
+   bind('sHow',popupHow);bind('sReset',popupReset);
+  }});
+}
+function restartLevelConfirm(fn){
+ if(G.moves>0&&!G.won){popup({title:'Restart this level?',cls:'bad',html:'Your bottles will reset back to the start.<div class="sub">Reset all moves and try a fresh approach. There is no penalty.</div>',buttons:[{t:'Keep sorting',cls:'blue'},{t:'Restart',cls:'red',fn:fn||retry}]});}
+ else if(fn)fn();else retry();
+}
+function leaveLevel(fn){
+ if(G.moves>0&&!G.won){popup({title:'Leave this level?',cls:'bad',html:'Your bottles will start fresh next time.<div class="sub">Your unlocked levels and coins are kept. There is no penalty.</div>',buttons:[{t:'Keep sorting',cls:'blue'},{t:'Leave level',cls:'red',fn:fn||goHome}]});}
+ else if(fn)fn();else goHome();
+}
 function popupArea(doneLvl){
  var m = Math.floor(doneLvl / 10);
  S.coins += 100; save(); updHome();
@@ -652,11 +678,121 @@ function popupArea(doneLvl){
    ]
  });
 }
+var LEGAL_META='<div class="meta">Color Sort v1.0 &middot; last updated 2026</div>';
+function popupPrivacy(){
+ popup({title:'Privacy',html:'<div class="legal">'
+ +'<div class="note"><b>The short version:</b> your progress stays on your device. Color Sort collects no personal data.</div>'
+ +'<h3>What is stored</h3><p>Your current level, coins, boosters and sound settings are saved in your browser&rsquo;s local storage under a single key. This is used only to continue your game.</p>'
+ +'<h3>What we collect</h3><p>Nothing. There are no accounts, sign-ins, names, email addresses, analytics, advertising identifiers, tracking pixels or cookies. The game makes no network requests after it has loaded.</p>'
+ +'<h3>Third parties</h3><p>No third-party services are used inside the game. The display font is embedded in the game file. If you play through a platform or store, that platform&rsquo;s own privacy policy may also apply to your use of its service.</p>'
+ +'<h3>Children</h3><p>Color Sort is suitable for all ages and contains no chat, user content, advertising or purchases. Because no personal information is collected, there is nothing for a parent or guardian to request or delete from us.</p>'
+ +'<h3>Your choices</h3><p>Clearing site data in your browser removes your saved progress. Because we hold no personal data, no deletion request is necessary.</p>'
+ +'<h3>Changes</h3><p>If this policy changes, the updated version will appear here.</p>'
+ +LEGAL_META+'</div>',buttons:[{t:'Close',cls:'blue'}],close:function(){}});
+}
+function popupTerms(){
+ popup({title:'Terms of Use',html:'<div class="legal">'
+ +'<h3>Playing Color Sort</h3><p>Color Sort is provided free for personal entertainment. You may play it in your browser for as long as you like. You may not sell, redistribute, re-upload, bundle or sublicense the game file or its artwork, audio or code without prior written permission.</p>'
+ +'<h3>Original content</h3><p>All illustrations, writing, sound and level generation in Color Sort are original works created for this game and are protected by copyright. Color Sort is an independent game and is not affiliated with, endorsed by or sponsored by any other game, publisher or platform. Any third-party names remain the property of their owners.</p>'
+ +'<h3>Game items</h3><p>Coins and boosters are fictional in-game items with no cash value. They cannot be bought, sold, exchanged or transferred. The game contains no real-money purchases and no advertising.</p>'
+ +'<h3>Saved progress</h3><p>Progress is stored in your browser. It can be lost if you clear site data, use private browsing, or change browser or device. Level generation is deterministic, but no guarantee of progress retention is made.</p>'
+ +'<h3>No warranty</h3><p>The game is provided as is and without warranties of any kind. To the extent permitted by law, the publisher is not liable for any loss arising from use of, or inability to use, the game.</p>'
+ +'<h3>Changes</h3><p>These terms may be updated with future versions of the game.</p>'
+ +LEGAL_META+'</div>',buttons:[{t:'Close',cls:'blue'}],close:function(){}});
+}
+function popupAbout(){
+ var yr=new Date().getFullYear();
+ popup({title:'About',html:'<div class="legal">'
+ +'<h3>Color Sort</h3><p>A calm bottle sorting puzzle about sorting colors into matching bottles and taking your time.</p>'
+ +'<p>Every level is generated by an original algorithm in your browser and checked so that it can be completed. There are no timers, no ads and no purchases.</p>'
+ +'<h3>Credits</h3><p>Design, illustration, level generation and audio were created for Color Sort. Display type: <b>Fredoka</b> &mdash; Copyright 2021 The Fredoka Project Authors, used under the SIL Open Font License 1.1. The full licence text is available at openfontlicense.org.</p>'
+ +'<h3>Original work</h3><p>All artwork, writing and audio are original creations. Color Sort is not affiliated with, endorsed by or sponsored by any other game, publisher or platform. All trademarks belong to their respective owners.</p>'
+ +'<p>&copy; '+yr+' Color Sort. All rights reserved.</p>'
+ +LEGAL_META+'</div>',buttons:[{t:'Close',cls:'blue'}],close:function(){}});
+}
+function popupHow(){
+ popup({title:'How to Play',html:'<div class="how">'
+ +'<div class="how-step"><b>1</b><div>Tap a bottle to lift it, then tap a second bottle to sort.</div></div>'
+ +'<div class="how-step"><b>2</b><div>Colors only land on the same color, or into an empty bottle. Matching layers transfer together.</div></div>'
+ +'<div class="how-step"><b>3</b><div>Fill every bottle with one color to finish the level. No timer, so plan calmly.</div></div>'
+ +'<div class="how-tips"><span><b>Undo</b>take back a move</span><span><b>Shuffle</b>remix the colors</span><span><b>+ Bottle</b>extra breathing room</span></div>'
+ +'<p class="sub" style="text-align:left;margin-top:10px">Layers marked <b>?</b> are face-down until they reach the top. Coins are earned by completing levels, and the daily gift is always free.</p>'
+ +'</div>',buttons:[{t:'Start sorting',fn:function(){}}],close:function(){}});
+}
+function popupReset(){
+ popup({title:'Reset Progress?',cls:'bad',html:'This erases your level, coins, boosters and hidden-layer tips from this browser.<div class="sub">It cannot be undone. No account data is affected because there is none.</div>',buttons:[{t:'Keep my progress',cls:'blue'},{t:'Erase everything',cls:'red',fn:function(){try{localStorage.removeItem(SKEY);localStorage.removeItem('color-sort-data');localStorage.removeItem('cozypour_save_v1');}catch(e){}S.lvl=1;S.coins=300;S.boost={undo:3,shuffle:1,bottle:1};S.seen={};S.giftDay='';save();goHome();setTimeout(function(){popupHow();},500);toast('Progress reset');}}]});
+}
 
-function updHome(){}
-function openAreas(){}
-function goHome(){}
-function updTutorial(){}
+/* ================= HOME / AREAS ================= */
+function goHome(cb){fadeTo(function(){show('home');updHome(true);G.bottles=[];G.pours=[];if(cb)setTimeout(cb,350);});}
+
+function updHomeBg(){
+  var isWide = window.innerWidth > window.innerHeight;
+  var bg = (isWide && IMG.heroWide) ? IMG.heroWide : IMG.hero;
+  var el = $('homeBg');
+  if (el && bg) el.style.backgroundImage = 'url(' + bg + ')';
+}
+
+function updHome(newLine){
+ updHomeBg();
+ var curLvl=G.curLvl||S.lvl||1;
+ $('hCoins').textContent=S.coins;updGift();
+ var p=levelParams(curLvl);$('playLbl').textContent='Level '+curLvl;$('hPlay').classList.toggle('hard',p.hard);$('hardTag').classList.toggle('hidden',!p.hard);
+}
+function openAreas(){
+ var list = $('areasList'); list.innerHTML = '';
+ var maxUnlocked = S.maxLvl || S.lvl || 1;
+ var curLvl = G.curLvl || S.lvl || 1;
+ $('lvlSubTitle').textContent = 'Unlocked up to Level ' + maxUnlocked;
+
+ var totalToShow = Math.max(50, Math.ceil((maxUnlocked + 5) / 10) * 10);
+ var targetTile = null;
+
+ var grid = document.createElement('div');
+ grid.className = 'lvl-grid';
+
+ for (var lvl = 1; lvl <= totalToShow; lvl++) {
+  var activeLvl = G.curLvl || S.lvl || 1;
+  var isCur = (lvl === activeLvl);
+  var isDone = (lvl < maxUnlocked);
+  var isLocked = (lvl > maxUnlocked);
+  var isHard = levelParams(lvl).hard;
+
+  var btn = document.createElement('button');
+  btn.className = 'lvl-tile ' + (isCur ? 'cur' : isDone ? 'done' : isLocked ? 'locked' : 'open') + (isHard ? ' tricky' : '');
+  btn.setAttribute('aria-label', 'Level ' + lvl + (isCur ? ' Current' : isDone ? ' Complete' : isLocked ? ' Locked' : ' Unlocked') + (isHard ? ' Tricky' : ''));
+
+  if (isCur) {
+   btn.innerHTML = '<span class="num">' + lvl + '</span><span class="cur-badge">Play</span>';
+   targetTile = btn;
+  } else if (isDone) {
+   btn.innerHTML = '<span class="num">' + lvl + '</span><span class="lvl-chk">✓</span>';
+  } else if (isLocked) {
+   btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 5a3 3 0 0 1 6 0v3H9V7z" fill="currentColor"/></svg><span class="num" style="opacity:.55;font-size:.82em">' + lvl + '</span>';
+  } else {
+   btn.innerHTML = '<span class="num">' + lvl + '</span><span class="cur-badge">Open</span>';
+  }
+
+  (function(L, locked){
+   btn.onclick = function(){
+    if (locked) { sError(); toast('Complete Level ' + maxUnlocked + ' first'); return; }
+    sClick();
+    fadeTo(function(){ startLevel(L); });
+   };
+  })(lvl, isLocked);
+
+  grid.appendChild(btn);
+ }
+
+ list.appendChild(grid);
+ show('areas');
+ if (targetTile) {
+  setTimeout(function(){
+   targetTile.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, 100);
+ }
+}
+
 /* ================= PARTICLES ================= */
 function spawnDrop(x,y,col,W){for(var i=0;i<2;i++)G.parts.push({type:'drop',x:x+(Math.random()-.5)*W*.16,y:y,vx:(Math.random()-.5)*W*2.2,vy:-W*(1.2+Math.random()*2),life:.26,max:.26,size:W*(.014+Math.random()*.018),col:col});}
 function updParts(dt){
@@ -1004,7 +1140,54 @@ function render(){
  top.forEach(drawBottle);
  drawParts();
 }
-function resize(){VW=window.innerWidth;VH=window.innerHeight;DPR=Math.min(window.devicePixelRatio||1,2);cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);var isWide=VW>VH;var baseK=isWide?Math.min(VW/960,VH/600):Math.min(VW/390,VH/780);K=clamp(baseK,.72,1.25);document.documentElement.style.setProperty('--k',K.toFixed(3));GC={};buildBG();if(G.screen==='game'){G.bottles.forEach(function(b){b.geom=null;});computeLayout(true);}}
+function updTutorial(){}
+/* ================= RESIZE / BOOT ================= */
+function resize(){
+ updHomeBg();
+ VW=window.innerWidth;VH=window.innerHeight;DPR=Math.min(window.devicePixelRatio||1,2);
+ cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);
+ var isWide=VW>VH;var baseK=isWide?Math.min(VW/960,VH/600):Math.min(VW/390,VH/780);K=clamp(baseK,.72,1.25);document.documentElement.style.setProperty('--k',K.toFixed(3));
+ GC={};buildBG();
+ if(G.screen==='game'){G.bottles.forEach(function(b){b.geom=null;});computeLayout(true);}
+}
 window.addEventListener('resize',resize);
-resize();requestAnimationFrame(frame);startLevel(1);
+window.addEventListener('orientationchange',function(){setTimeout(resize,200);});
+
+function bindUI(){
+ $('hSettings').innerHTML=ICON.gear;$('bSettings').innerHTML=ICON.gear;$('aBack').innerHTML=ICON.back;
+ if($('giftIco'))$('giftIco').innerHTML=ICON.gift;$('brandMark').src=IMG.brand;
+ $('hMap').innerHTML=ICON.grid+'<span>Levels</span>';
+ $('hHelp').innerHTML=ICON.help+'<span>How to</span>';
+ $('bUndo').insertAdjacentHTML('afterbegin',ICON.undo);$('bShuffle').insertAdjacentHTML('afterbegin',ICON.shuffle);$('bBottle').insertAdjacentHTML('afterbegin',ICON.bottle);
+ $('hPlay').onclick=function(){initAudio();sClick();fadeTo(function(){startLevel(G.curLvl||S.lvl);});};
+ $('hSettings').onclick=function(){initAudio();sClick();popupSettings(false);};
+ $('bSettings').onclick=function(){initAudio();sClick();if(G.won)return;popupSettings(true);};
+ $('hMap').onclick=function(){initAudio();sClick();openAreas();};
+ $('hHelp').onclick=function(){initAudio();sClick();popupHow();};
+ if($('areaCard'))$('areaCard').onclick=function(){initAudio();sClick();openAreas();};
+ if($('areaCard'))$('areaCard').onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();initAudio();sClick();openAreas();}};
+ $('aBack').onclick=function(){sClick();show('home');updHome(false);};
+ if($('hGift'))$('hGift').onclick=function(){initAudio();sClick();popupGift();};
+ $('bUndo').onclick=function(){useBooster('undo');};$('bShuffle').onclick=function(){useBooster('shuffle');};$('bBottle').onclick=function(){useBooster('bottle');};
+ if($('hGift'))$('hGift').onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();popupGift();}};
+ document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){if(G.won)return;if(G.modal){closePopup();return;}if(G.screen==='game'){popupSettings(true);return;}if(G.screen==='areas'){show('home');updHome(false);}return;}
+  if(G.screen!=='game'||G.modal)return;
+  if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();useBooster('undo');}
+ });
+ setInterval(function(){updGift();},30000);
+ var logo='Color',cols=['#4E8B6B','#DE7C57','#EFC35B','#35A79C','#7562A2'],h='';
+ for(var i=0;i<logo.length;i++)h+='<span style="color:'+cols[i]+';animation-delay:'+(i*.08)+'s">'+logo[i]+'</span>';
+ h+='<span class="row2">';var s2='Sort',c2=['#DE7C57','#4E8B6B','#EFC35B','#35A79C'];for(var j=0;j<4;j++)h+='<span style="color:'+c2[j]+';animation-delay:'+((j+6)*.08)+'s">'+s2[j]+'</span>';h+='</span>';
+ $('logo').innerHTML=h;
+}
+function boot(){
+ resize();bindUI();requestAnimationFrame(frame);
+ var keys=Object.keys(IMG),loaded=0,fill=$('lfill');
+ var finish=function(){fill.style.width='100%';setTimeout(function(){var l=$('loading');l.style.opacity='0';setTimeout(function(){show('home');l.style.opacity='';updHome(true);if(!S.seen.how){S.seen.how=1;save();setTimeout(popupHow,650);}},400);},350);};
+ var bump=function(){loaded++;fill.style.width=(15+loaded/keys.length*75)+'%';if(loaded===keys.length){(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){setTimeout(finish,250);});}};
+ keys.forEach(function(k){var im=new Image();im.onload=im.onerror=bump;im.src=IMG[k];});
+ save();
+}
+boot();
 })();
