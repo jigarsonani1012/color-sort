@@ -1140,7 +1140,16 @@ function render(){
  top.forEach(drawBottle);
  drawParts();
 }
-function updTutorial(){}
+function updTutorial(){
+ var h=$('hand'),tt=$('tutText');
+ if(G.tut<0||G.tut>=6||G.modal||G.pours.length){h.classList.add('hidden');tt.classList.add('hidden');return;}
+ var step=TUT[Math.floor(G.tut/2)],b=G.bottles[step[G.tut%2]];if(!b||!b.geom)return;
+ var g=b.geom,x=b.pose.x,y=b.pose.y-g.totalH*.5-b.lift*liftH(b);
+ h.classList.remove('hidden');h.style.transform='translate('+(x-14*K)+'px,'+(y)+'px)';
+ tt.classList.remove('hidden');tt.textContent=G.tut%2===0?'Tap a bottle to pick it up':'Tap another bottle to sort';
+ var lowest=0;G.bottles.forEach(function(bb){lowest=Math.max(lowest,bb.rest.y);});tt.style.top=(lowest+24*K)+'px';
+}
+
 /* ================= RESIZE / BOOT ================= */
 function resize(){
  updHomeBg();

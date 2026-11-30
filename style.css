@@ -414,3 +414,150 @@ body.dark .pbody::-webkit-scrollbar-thumb:hover{background:rgba(255,230,200,.55)
 .gift-box svg,.booster-art svg{filter:drop-shadow(0 calc(2px*var(--k)) 0 rgba(150,100,40,.2))}
 .set-row .btn{margin-left:calc(8px*var(--k))}
 .areas-title span{display:block;margin-top:calc(2px*var(--k))}
+
+/* ---------- RESPONSIVE ---------- */
+/* wide / landscape: keep the hero at a calm scale and everything on one column */
+
+
+/* ================= RESPONSIVE SYSTEM ================= */
+
+/* --- Large Desktop / High-Res Landscape (width >= 1024px and height >= 700px) --- */
+@media (min-width: 1024px) and (min-height: 700px) {
+  .home-bg{inset:0;background-size:cover;background-position:center top}
+  .home-veil{background:radial-gradient(circle at 50% 50%,rgba(255,253,248,.12) 0%,rgba(255,249,239,.28) 65%,rgba(248,237,218,.52) 100%)}
+  .home-menu{width:min(calc(100vw - 48px),calc(480px*var(--k)));gap:calc(14px*var(--k))}
+  .home-col-actions{gap:calc(12px*var(--k))}
+  .brand-seal{width:calc(58px*var(--k));height:calc(58px*var(--k))}
+  .brand-mark{width:calc(42px*var(--k));height:calc(42px*var(--k))}
+  .brand-name{font-size:calc(50px*var(--k))}
+  .cozy-shelf{width:calc(280px*var(--k))}
+  .mini-btl{width:calc(38px*var(--k));height:calc(72px*var(--k))}
+  .mini-btl.tall{width:calc(42px*var(--k));height:calc(80px*var(--k))}
+  .area-card{padding:calc(14px*var(--k)) calc(18px*var(--k))}
+  .area-thumb{width:calc(54px*var(--k));height:calc(54px*var(--k))}
+  .area-name{font-size:calc(21px*var(--k))}
+  .play-btn{height:calc(76px*var(--k))}
+  .play-btn .pl-txt{font-size:calc(32px*var(--k))}
+  .map-btn,.how-btn{width:100%;height:calc(46px*var(--k));border-radius:calc(16px*var(--k));font-size:calc(14px*var(--k));flex-direction:row;gap:calc(8px*var(--k));padding:0 calc(14px*var(--k))}
+  .map-btn svg,.how-btn svg{width:calc(20px*var(--k));height:calc(20px*var(--k));margin:0}
+  .topbar{left:calc(24px*var(--k));right:calc(24px*var(--k))}
+  .topbar .pill{height:calc(44px*var(--k));font-size:calc(21px*var(--k))}
+  .topbar .rbtn{width:calc(48px*var(--k));height:calc(48px*var(--k))}
+  .areas-list{max-width:calc(720px*var(--k));padding-bottom:calc(24px*var(--k))}
+  .pbody{max-height:62vh}
+}
+
+/* --- Laptop & Compact Landscape (width >= 720px and height between 481px and 699px) --- */
+@media (min-width: 720px) and (max-height: 699px) and (min-height: 481px) {
+  .home-bg{inset:0;background-size:cover;background-position:center top}
+  .home-menu{top:50%;width:min(calc(100vw - 36px),calc(400px*var(--k)));gap:clamp(6px,1.4vh,10px);max-height:calc(100vh - 76px)}
+  .home-col-actions{gap:clamp(6px,1.4vh,10px)}
+  .brand-seal{width:calc(42px*var(--k));height:calc(42px*var(--k));margin-bottom:2px}
+  .brand-mark{width:calc(30px*var(--k));height:calc(30px*var(--k))}
+  .brand-name{font-size:calc(36px*var(--k))}
+  .brand-tag{margin-top:2px;padding:calc(2px*var(--k)) calc(10px*var(--k));font-size:calc(10px*var(--k))}
+  .cozy-shelf{width:calc(210px*var(--k));margin-top:-3px}
+  .mini-btl{width:calc(28px*var(--k));height:calc(52px*var(--k))}
+  .mini-btl.tall{width:calc(30px*var(--k));height:calc(58px*var(--k))}
+  .shelf-bar{height:calc(8px*var(--k))}
+  .area-card{padding:calc(8px*var(--k)) calc(12px*var(--k));border-radius:calc(18px*var(--k))}
+  .area-thumb{width:calc(40px*var(--k));height:calc(40px*var(--k))}
+  .area-name{font-size:calc(16px*var(--k))}
+  .play-btn{height:calc(58px*var(--k));border-radius:calc(18px*var(--k))}
+  .play-btn .pl-txt{font-size:calc(25px*var(--k))}
+  .map-btn,.how-btn{width:100%;height:calc(40px*var(--k));border-radius:calc(14px*var(--k));font-size:calc(12.5px*var(--k));flex-direction:row;gap:calc(7px*var(--k));padding:0 calc(12px*var(--k))}
+  .topbar .pill{height:calc(38px*var(--k));font-size:calc(18px*var(--k))}
+  .topbar .rbtn{width:calc(40px*var(--k));height:calc(40px*var(--k))}
+  .pbody{max-height:54vh}
+}
+
+/* --- Landscape & Compact Height (orientation: landscape and height <= 520px) --- */
+@media (orientation: landscape) and (max-height: 520px) {
+  .home-bg{inset:0;background-size:cover;background-position:center top}
+  .home-menu{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    width:min(calc(100vw - 32px),360px);max-width:92vw;
+    gap:clamp(6px,1.8vh,10px);
+    max-height:calc(100vh - 50px);
+    z-index:2
+  }
+  .home-col-brand{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%}
+  .home-col-actions{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;gap:clamp(5px,1.4vh,8px)}
+  .brand{text-align:center}
+  .brand-seal{width:36px;height:36px;margin-bottom:2px}
+  .brand-mark{width:26px;height:26px}
+  .brand-name{font-size:28px;line-height:.92}
+  .brand-tag{margin-top:2px;padding:1.5px 8px;font-size:8.5px;letter-spacing:1.2px;display:inline-flex}
+  .cozy-shelf{width:176px;margin-top:0px}
+  .mini-btl{width:22px;height:36px}
+  .mini-btl.tall{width:24px;height:40px}
+  .shelf-bar{height:6px}
+  .area-card{width:100%;padding:5px 10px;border-radius:15px;box-shadow:0 3px 0 #E2CDAD,0 8px 16px rgba(96,73,44,.12)}
+  .area-top{gap:8px}
+  .area-thumb{width:32px;height:32px;border-radius:9px}
+  .area-thumb-badge{font-size:8px;padding:0 5px;bottom:-3px}
+  .area-eyebrow{font-size:9px;letter-spacing:1.2px}
+  .area-name{font-size:14px}
+  .area-btn-pill{padding:3px 7px;font-size:9.5px}
+  .area-btn-pill svg{width:10px;height:10px}
+  .prog{height:5px;margin-top:3px}
+  .prog-lbl{font-size:9px;margin-top:2px}
+  .home-col-actions{width:min(calc(100vw - 32px),240px);gap:5px;margin-top:0}
+  .home-actions{width:100%;gap:5px}
+  .play-btn{height:44px;min-height:40px;border-radius:14px;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 3px 0 #2B573F,0 6px 12px rgba(45,85,60,.25)}
+  .play-btn .pl-lvl{font-size:8px;letter-spacing:1px}
+  .play-btn .pl-txt{font-size:19px;gap:5px}
+  .play-btn .pl-tri{width:13px;height:13px}
+  .map-btn,.how-btn{width:100%;height:32px;min-height:30px;border-radius:11px;font-size:11px;gap:6px;box-shadow:0 2px 0 #E2CDAD,0 4px 8px rgba(96,73,44,.1)}
+  .map-btn svg,.how-btn svg{width:14px;height:14px}
+  .topbar{top:max(6px,env(safe-area-inset-top));left:max(12px,calc(env(safe-area-inset-left) + 8px));right:max(12px,calc(env(safe-area-inset-right) + 8px))}
+  .topbar .pill{height:32px;font-size:15px;min-width:64px;padding-right:9px}
+  .topbar .rbtn{width:34px;height:34px}
+  .pbody{max-height:45vh}
+}
+
+/* --- Ultra-Shallow Landscape (orientation: landscape and height <= 340px) --- */
+@media (orientation: landscape) and (max-height: 340px) {
+  .home-menu{gap:4px;width:min(calc(100vw - 28px),320px);max-height:calc(100vh - 40px)}
+  .home-col-actions{gap:4px}
+  .brand-seal{width:30px;height:30px;margin-bottom:1px}
+  .brand-mark{width:20px;height:20px}
+  .brand-name{font-size:23px}
+  .brand-tag{display:none}
+  .cozy-shelf{width:150px}
+  .mini-btl{width:18px;height:28px}
+  .mini-btl.tall{width:20px;height:32px}
+  .area-card{padding:4px 8px;border-radius:12px}
+  .area-thumb{width:26px;height:26px}
+  .area-name{font-size:12.5px}
+  .prog{margin-top:2px}
+  .play-btn{height:40px;border-radius:12px}
+  .play-btn .pl-txt{font-size:17px}
+  .map-btn,.how-btn{width:100%;height:28px;border-radius:9px;font-size:9.5px;flex-direction:row;gap:5px}
+  .map-btn svg,.how-btn svg{width:12px;height:12px;margin:0}
+}
+
+/* --- Mobile Portrait Narrow (width <= 380px) --- */
+@media (max-width: 380px) and (orientation: portrait) {
+  .home-menu{width:calc(100vw - 20px);gap:8px}
+  .brand-name{font-size:calc(38px*var(--k))}
+  .brand-seal{width:calc(44px*var(--k));height:calc(44px*var(--k))}
+  .brand-mark{width:calc(30px*var(--k));height:calc(30px*var(--k))}
+  .area-card{padding:calc(8px*var(--k)) calc(10px*var(--k))}
+  .area-name{font-size:calc(16px*var(--k))}
+  .play-btn{height:calc(62px*var(--k))}
+  .map-btn,.how-btn{width:100%;height:calc(40px*var(--k));border-radius:calc(14px*var(--k));font-size:calc(12px*var(--k));flex-direction:row;gap:calc(6px*var(--k))}
+}
+
+/* --- Tablet Portrait (width between 700px and 1023px, portrait) --- */
+@media (min-width: 700px) and (orientation: portrait) {
+  #home .home-bg{background-position:center}
+  .home-menu{width:min(calc(100vw - 48px),calc(440px*var(--k)));gap:calc(16px*var(--k))}
+  .home-col-actions{gap:calc(14px*var(--k))}
+}
+
+@media (prefers-reduced-motion:reduce){
+ *,*:before,*:after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+ .home-bg{animation:none}
+}
